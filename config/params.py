@@ -203,32 +203,32 @@ def get_params():
     parser.add_argument("--train_time_slots", type = int, default = 200,
                         help = "the number of training time-slots")  # 每个 episode 的时间片数量
     
-    parser.add_argument("--train_freq", type = int, default = 2,      
+    parser.add_argument("--train_freq", type = int, default = 4,      
                         help = "the training frequency")  # 训练频率（例如每多少步更新一次）
     
     # 网络训练参数
-    parser.add_argument("--v_batch_size", type = int, default = 400,
+    parser.add_argument("--v_batch_size", type = int, default = 512,
                         help = "the batch-size of value network")  # value 网络的批量大小
     
-    parser.add_argument("--p_batch_size", type = int, default = 400, 
+    parser.add_argument("--p_batch_size", type = int, default = 512, 
                         help = "the batch-size of policy network")  # policy 网络的批量大小
     
-    parser.add_argument("--v_epochs", type = int, default = 4,
+    parser.add_argument("--v_epochs", type = int, default = 3,
                         help = "the number of epoches of value network")  # value 网络训练的 epoch 数
     
-    parser.add_argument("--p_epochs", type = int, default = 4,  
+    parser.add_argument("--p_epochs", type = int, default = 3,  
                         help = "the number of epoches of policy network")  # policy 网络训练的 epoch 数
     
     parser.add_argument("--gamma", type = float, default = 0.99, 
                         help = "the discount factor of reward")  # 折扣因子 gamma
     
-    parser.add_argument("--lamda", type = float, default = 0.95,
+    parser.add_argument("--lamda", type = float, default = 0.90,
                         help = "the param about GAE")  # GAE 的 lambda 参数
     
-    parser.add_argument("--v_lr", type = float, default = 4e-4,
+    parser.add_argument("--v_lr", type = float, default = 3e-4,
                         help = "the learning-rate of value network")  # value 网络学习率
     
-    parser.add_argument("--p_lr", type = float, default = 4e-4,
+    parser.add_argument("--p_lr", type = float, default = 1.5e-4,
                         help = "the learning-rate of policy network")  # policy 网络学习率
     
     parser.add_argument("--adam_eps", type = float, default = 1e-5,
@@ -237,13 +237,13 @@ def get_params():
     parser.add_argument("--use_lr_decay", type = bool, default = True, 
                         help = "whether to use learning-rate decay")  # 是否使用学习率衰减
     
-    parser.add_argument("--min_v_lr", type = float, default = 1e-4,            
+    parser.add_argument("--min_v_lr", type = float, default = 1e-5,            
                         help = "the minimal learning-rate of value network")  # value 网络最小学习率
     
-    parser.add_argument("--min_p_lr", type = float, default = 1e-4,        
+    parser.add_argument("--min_p_lr", type = float, default = 5e-6,        
                         help = "the minimal learning-rate of policy network")  # policy 网络最小学习率
     
-    parser.add_argument("--decay_fac", type = float, default = 0.999,  
+    parser.add_argument("--decay_fac", type = float, default = 0.998,  
                         help = "the param about learning-rate decay")  # 学习率衰减因子
     
     parser.add_argument("--use_obs_scaling", type = bool, default = True, 
@@ -258,21 +258,21 @@ def get_params():
     parser.add_argument("--use_grad_clip", type = bool, default = True, 
                         help = "whether to use gradient clip")  # 是否对梯度进行裁剪
     
-    parser.add_argument("--v_grad_clip", type = float, default = 2,  
+    parser.add_argument("--v_grad_clip", type = float, default =5,  
                         help = "the param about value network's gradient clip")  # value 网络梯度裁剪阈值
     
-    parser.add_argument("--p_grad_clip", type = float, default = 2,  
+    parser.add_argument("--p_grad_clip", type = float, default = 5,  
                         help = "the param about policy network's gradient clip")  # policy 网络梯度裁剪阈值
     
-    parser.add_argument("--use_enty_coef_clip", type = bool, default =False, 
+    parser.add_argument("--use_enty_coef_clip", type = bool, default = True, 
                         help = "whether to use gradient clip") 
     parser.add_argument("--p_clip", type = float, default = 0.1,  
                         help = "the param about ppo clip")  # PPO 的裁剪参数
-    parser.add_argument("--enty_coef", type = float, default = 0.01,   
+    parser.add_argument("--enty_coef", type = float, default = 0.008,   
                         help = "the coefficient about policy's entropy")  # 策略熵项系数
-    parser.add_argument("--enty_coef_min", type = float, default = 0.004,   
+    parser.add_argument("--enty_coef_min", type = float, default = 0.002,   
                         help = "the minimal coefficient about policy's entropy")  # 策略熵项最小系数
-    parser.add_argument("--enty_coef_decay", type = float, default = 0.9995,   
+    parser.add_argument("--enty_coef_decay", type = float, default = 0.990,   
                         help = "the decay factor about policy's entropy coefficient")  # 策略熵项系数衰减因子
    
    
