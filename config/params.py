@@ -12,7 +12,7 @@ def get_params():
     """
     parser = argparse.ArgumentParser(description = "algorithm params")  # 创建参数解析器，描述信息
     parser.add_argument("--results_dir", type = str, default =
-                        "结果统计//MEC/4-27/1-main_result",
+                        "结果统计//MEC/4-27/4-main_result",
                         help = "the dir for saving training results")  # 结果保存目录
     parser.add_argument("--mec_num", type = int, default =3,
                         help = "the number of mecs")   # MEC 的数量
@@ -203,21 +203,21 @@ def get_params():
     parser.add_argument("--train_time_slots", type = int, default = 200,
                         help = "the number of training time-slots")  # 每个 episode 的时间片数量
     
-    parser.add_argument("--train_freq", type = int, default = 4,      
-                        help = "the training frequency")  # 训练频率（例如每多少步更新一次）
+    parser.add_argument("--train_freq", type = int, default = 6,      
+                        help = "the training frequency")  # 训练频率（增至6以获得更多数据：6*200=1200样本）
     
     # 网络训练参数
-    parser.add_argument("--v_batch_size", type = int, default = 512,
-                        help = "the batch-size of value network")  # value 网络的批量大小
+    parser.add_argument("--v_batch_size", type = int, default = 256,
+                        help = "the batch-size of value network")  # value 网络的批量大小（降至256，每个epoch多个batch）
     
-    parser.add_argument("--p_batch_size", type = int, default = 512, 
+    parser.add_argument("--p_batch_size", type = int, default = 256, 
                         help = "the batch-size of policy network")  # policy 网络的批量大小
     
-    parser.add_argument("--v_epochs", type = int, default = 3,
-                        help = "the number of epoches of value network")  # value 网络训练的 epoch 数
+    parser.add_argument("--v_epochs", type = int, default = 2,
+                        help = "the number of epoches of value network")  # value 网络训练的 epoch 数（降至2以防过度拟合）
     
-    parser.add_argument("--p_epochs", type = int, default = 3,  
-                        help = "the number of epoches of policy network")  # policy 网络训练的 epoch 数
+    parser.add_argument("--p_epochs", type = int, default = 2,  
+                        help = "the number of epoches of policy network")  # policy 网络训练的 epoch 数（降至2以防过度拟合）
     
     parser.add_argument("--gamma", type = float, default = 0.99, 
                         help = "the discount factor of reward")  # 折扣因子 gamma
@@ -243,8 +243,8 @@ def get_params():
     parser.add_argument("--min_p_lr", type = float, default = 5e-6,        
                         help = "the minimal learning-rate of policy network")  # policy 网络最小学习率
     
-    parser.add_argument("--decay_fac", type = float, default = 0.998,  
-                        help = "the param about learning-rate decay")  # 学习率衰减因子
+    parser.add_argument("--decay_fac", type = float, default = 0.999,  
+                        help = "the param about learning-rate decay")  # 学习率衰减因子（进一步减缓衰减至0.999）
     
     parser.add_argument("--use_obs_scaling", type = bool, default = True, 
                         help = "whether to use observation scaling")  # 是否对观测进行缩放
@@ -266,14 +266,14 @@ def get_params():
     
     parser.add_argument("--use_enty_coef_clip", type = bool, default = True, 
                         help = "whether to use gradient clip") 
-    parser.add_argument("--p_clip", type = float, default = 0.1,  
-                        help = "the param about ppo clip")  # PPO 的裁剪参数
+    parser.add_argument("--p_clip", type = float, default = 0.2,  
+                        help = "the param about ppo clip")  # PPO 的裁剪参数（放宽至0.2，提高策略更新灵活性）
     parser.add_argument("--enty_coef", type = float, default = 0.008,   
                         help = "the coefficient about policy's entropy")  # 策略熵项系数
-    parser.add_argument("--enty_coef_min", type = float, default = 0.002,   
-                        help = "the minimal coefficient about policy's entropy")  # 策略熵项最小系数
-    parser.add_argument("--enty_coef_decay", type = float, default = 0.990,   
-                        help = "the decay factor about policy's entropy coefficient")  # 策略熵项系数衰减因子
+    parser.add_argument("--enty_coef_min", type = float, default = 0.004,   
+                        help = "the minimal coefficient about policy's entropy")  # 策略熵项最小系数（提高至0.004，保持基础探索）
+    parser.add_argument("--enty_coef_decay", type = float, default = 0.998,   
+                        help = "the decay factor about policy's entropy coefficient")  # 策略熵项系数衰减因子（进一步减缓衰减）
    
    
     parser.add_argument("--save_freq", type = int, default = 500, 

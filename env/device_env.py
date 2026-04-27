@@ -111,8 +111,6 @@ class DeviceEnv:
         offl_dzs = {j: {} for j in range(num_nodes)}   # 每个节点一个字典，记录任务索引 -> 卸载数据量
 
         for i, task in enumerate(self.sched_tasks):
-            if task.comp_dens == 1.5666668975075816e-06:
-                print('就然是这个任务')
             task.act = act[i]
             for j, rate in enumerate(act[i]):
                 # if rate > 0:

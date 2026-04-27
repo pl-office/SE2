@@ -25,6 +25,8 @@ class ReplayBuffer():
                                          for i in range(self.train_freq)]
         self.joint_reward = [[None for j in range(self.train_time_slots + 1)]
                                   for i in range(self.train_freq)]
+        self.capacity = self.train_freq * (self.train_time_slots + 1)
+        self.filled_steps = 0
        
    def store(self,edge_obss,device_obss, device_acts, device_act_logprobs, joint_reward):
        # store sampled data
@@ -33,11 +35,15 @@ class ReplayBuffer():
         self.device_acts[self.ps[0]][self.ps[1]] = copy.copy(device_acts)
         self.device_act_logprobs[self.ps[0]][self.ps[1]] = copy.copy(device_act_logprobs)
         self.joint_reward[self.ps[0]][self.ps[1]] = copy.copy(joint_reward)
+        self.filled_steps = min(self.filled_steps + 1, self.capacity)
        
        # update positions
         if self.ps[1] == self.train_time_slots:
             self.ps[0] = (self.ps[0] + 1) % (self.train_freq)
         self.ps[1] = (self.ps[1] + 1) % (self.train_time_slots + 1)
+
+   def is_ready(self):
+       return self.filled_steps >= self.capacity
        
    def get_training_data(self, value_net):
        '''GAE'''

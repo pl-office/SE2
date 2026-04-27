@@ -61,6 +61,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             self.edge_agent = EdgeAgent(params)  # 创建边缘智能体
             # replay buffer
             self.replay_buffer = ReplayBuffer(params)  # 创建经验回放缓冲区
+            self.episodes_since_train = 0
         # edge agents
         self.device_agents = []  # 保存所有 edge 智能体
         for i in range(self.device_num):
@@ -174,12 +175,14 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             device_obss = next_device_obss
             
         if not self.evaluate:
+            self.episodes_since_train += 1
             # train
-            if e_id % self.train_freq == 0:
+            if self.episodes_since_train >= self.train_freq and self.replay_buffer.is_ready():
                 self.edge_agent.train_nets(self.replay_buffer)
                 
                 for i in range(self.device_num):
                     self.device_agents[i].update_net(self.edge_agent.p_nets[i].state_dict())
+                self.episodes_since_train = 0
                         
             # save
             if e_id % self.save_freq == 0:
@@ -249,6 +252,9 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             "edge_agent": self.edge_agent.get_training_state(),
         }
 
+        if not self.evaluate:
+            state["episodes_since_train"] = getattr(self, "episodes_since_train", 0)
+
         if self.use_obs_scaling:
             state["obs_scaling"] = {
                 "mec_n": self.obs_scaling.mec_running_ms.n,
@@ -276,6 +282,9 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
         self.edge_agent.load_training_state(state["edge_agent"])
         for i in range(self.device_num):
             self.device_agents[i].update_net(self.edge_agent.p_nets[i].state_dict())
+
+        if not self.evaluate:
+            self.episodes_since_train = int(state.get("episodes_since_train", 0))
 
         if self.use_obs_scaling and "obs_scaling" in state:
             obs_state = state["obs_scaling"]
