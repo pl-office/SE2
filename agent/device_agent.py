@@ -1,0 +1,104 @@
+from torch.distributions import Categorical, Normal
+import numpy as np
+import torch
+from network.policy_net import PolicyNet
+from util.utils import GetPolicyInputs
+
+class DeviceAgent:
+    def __init__(self, agent_id, params):
+        self.agent_id = agent_id
+        self.device_num = params.device_num
+        self.task_num = params.task_num
+        self.action_dim = params.action_dim
+        self.eval_mode = params.eval_mode
+        
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.p_net = PolicyNet(params).to(self.device)
+
+    def _infer_batch_size(self, obs):
+        if isinstance(obs, torch.Tensor):
+            return obs.shape[0] if obs.dim() > 1 else 1
+        obs_array = np.array(obs)
+        return obs_array.shape[0] if obs_array.ndim > 1 else 1
+
+    def choose_action(self, obs, evaluate):
+        batch_size = self._infer_batch_size(obs)
+
+        if not evaluate or (evaluate and self.eval_mode == "mappo"):
+            with torch.no_grad():
+                p_inputs = GetPolicyInputs(obs).to(self.device)
+                server_logits, ratio_means, ratio_logstds = self.p_net(p_inputs)
+
+            # 第一阶段：服务器选择
+            server_dist = Categorical(logits=server_logits)
+            if evaluate:
+                server_action = torch.argmax(server_logits, dim=-1)
+            else:
+                server_action = server_dist.sample()
+            
+            server_log_prob = server_dist.log_prob(server_action)
+
+            # 第二阶段：卸载比例
+            # 根据选择的服务器，获取对应的均值和标准差
+            selected_ratio_mean = ratio_means.gather(1, server_action.unsqueeze(-1)).squeeze(-1)
+            selected_ratio_logstd = ratio_logstds.gather(1, server_action.unsqueeze(-1)).squeeze(-1)
+            
+            ratio_dist = Normal(selected_ratio_mean, torch.exp(selected_ratio_logstd))
+            
+            if evaluate:
+                ratio_action_sample = selected_ratio_mean
+            else:
+                ratio_action_sample = ratio_dist.sample()
+            
+            ratio_action_clamped = torch.clamp(ratio_action_sample, 0, 1)
+            ratio_log_prob = ratio_dist.log_prob(ratio_action_clamped)
+
+            # 组合动作（支持批量）
+            action_matrix = np.zeros((batch_size, self.action_dim), dtype=np.float32)
+            row_indices = np.arange(batch_size)
+            server_idx = server_action.detach().cpu().numpy()
+            ratio_vals = ratio_action_clamped.detach().cpu().numpy()
+            action_matrix[row_indices, server_idx] = ratio_vals
+            acts = action_matrix.tolist()
+
+            # 组合动作概率
+            if evaluate:
+                act_logprob = None
+            else:
+                act_logprob_tensor = server_log_prob + ratio_log_prob
+                act_logprob_list = act_logprob_tensor.detach().cpu().numpy().tolist()
+                act_logprob = act_logprob_list[0] if batch_size == 1 else act_logprob_list
+
+            act = acts[0] if batch_size == 1 else acts
+
+        elif self.eval_mode == "local_comp":
+                acts = [[0.0 for i in range(self.action_dim)] for _ in range(batch_size)]
+                act = acts[0] if batch_size == 1 else acts
+                act_logprob = None
+        elif self.eval_mode == "edge_comp":
+                # 选择第一个服务器并完全卸载
+                action_matrix = np.zeros((batch_size, self.action_dim), dtype=np.float32)
+                action_matrix[:, 0] = 1.0
+                acts = action_matrix.tolist()
+                act = acts[0] if batch_size == 1 else acts
+                act_logprob = None
+        else: # random
+            action_matrix = np.zeros((batch_size, self.action_dim), dtype=np.float32)
+            server_choices = np.random.randint(0, self.action_dim, size=batch_size)
+            ratios = np.random.uniform(0, 1, size=batch_size)
+            action_matrix[np.arange(batch_size), server_choices] = ratios
+            acts = action_matrix.tolist()
+            act = acts[0] if batch_size == 1 else acts
+            act_logprob = None
+            
+        return act, act_logprob
+    def load_net(self, path):
+        self.p_net.load_state_dict(torch.load(path, map_location=self.device))
+
+    def update_net(self, params):
+        self.p_net.load_state_dict(params)
+
+
+
+
+
