@@ -38,6 +38,7 @@ class PolicyNet(nn.Module):
             orthogonal_init(self.fc_ratio_logstd, gain=0.01)
         
     def forward(self, obs):
+        
         """
         前向传播，输出两个阶段的决策参数
         

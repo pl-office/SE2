@@ -9,6 +9,10 @@ class EdgeEnv:
         self.mec_comp_freqs = params.mec_comp_freqs   # 可扩展为列表
         # 每个节点的计算队列长度 (Gcycles)
         self.comp_qls = [0.0] * self.node_num
+        self.cashe_capacity = 2
+        self.cashe_id_list = [None] * self.node_num  # 每个节点缓存的内容ID列表
+        # 兼容：提供正确拼写的别名，便于外部按“cache”读取/写入
+        self.cache_id_list = self.cashe_id_list
 
     def reset(self):
         self.comp_qls = [0.0] * self.node_num
@@ -47,7 +51,7 @@ class EdgeEnv:
             # 当前节点的计算队列长度（上一时隙遗留）
             curr_ql = self.comp_qls[node_id]
             # 当前时间（从时隙开始算起）
-            current_time = 0.0
+          
 
             for (task, comp_gcycles, finish_time) in tasks:
                 # 任务到达边缘节点的时刻 = 传输完成时刻

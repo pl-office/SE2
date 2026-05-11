@@ -15,13 +15,70 @@ class DeviceAgent:
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.p_net = PolicyNet(params).to(self.device)
 
+    def _normalize_context_ids(self, context_id, batch_size: int):
+        """Normalize context_id into a python list aligned with batch dimension."""
+        if isinstance(context_id, torch.Tensor):
+            context_id = context_id.detach().cpu().tolist()
+        if isinstance(context_id, np.ndarray):
+            context_id = context_id.tolist()
+
+        if isinstance(context_id, (list, tuple)):
+            ids = list(context_id)
+        else:
+            ids = [context_id]
+
+        if batch_size <= 1:
+            return [ids[0]] if len(ids) > 0 else [None]
+
+        if len(ids) == batch_size:
+            return ids
+        if len(ids) == 1:
+            return ids * batch_size
+        if len(ids) > batch_size:
+            return ids[:batch_size]
+        return ids + [ids[-1]] * (batch_size - len(ids))
+
+    def _build_allowed_server_mask(self, cache_list, context_id, batch_size: int):
+        """Build a (batch_size, action_dim) bool mask of allowed servers per task.
+
+        Rule:
+        - If a task's content id exists in cache_list[k], then server k is allowed.
+        - If the content id does not exist in any cache_list[*], then all servers are allowed.
+        """
+        allowed_mask = torch.ones((batch_size, self.action_dim), dtype=torch.bool, device=self.device)
+        if cache_list is None:
+            return allowed_mask
+
+        context_ids = self._normalize_context_ids(context_id, batch_size)
+        mec_slots = min(self.action_dim, len(cache_list))
+
+        for b, cid in enumerate(context_ids):
+            matched_servers = []
+            for s in range(mec_slots):
+                cached_ids = cache_list[s]
+                if cached_ids is None:
+                    continue
+                try:
+                    hit = cid in cached_ids
+                except Exception:
+                    hit = False
+                if hit:
+                    matched_servers.append(s)
+
+            if matched_servers:
+                row_mask = torch.zeros((self.action_dim,), dtype=torch.bool, device=self.device)
+                row_mask[matched_servers] = True
+                allowed_mask[b] = row_mask
+
+        return allowed_mask
+
     def _infer_batch_size(self, obs):
         if isinstance(obs, torch.Tensor):
             return obs.shape[0] if obs.dim() > 1 else 1
         obs_array = np.array(obs)
         return obs_array.shape[0] if obs_array.ndim > 1 else 1
 
-    def choose_action(self, obs, evaluate):
+    def choose_action(self, obs, cache_list,context_id, evaluate):
         batch_size = self._infer_batch_size(obs)
 
         if not evaluate or (evaluate and self.eval_mode == "mappo"):
@@ -29,10 +86,14 @@ class DeviceAgent:
                 p_inputs = GetPolicyInputs(obs).to(self.device)
                 server_logits, ratio_means, ratio_logstds = self.p_net(p_inputs)
 
+            # 基于缓存的服务器可选集合（按任务/批量维度）
+            allowed_server_mask = self._build_allowed_server_mask(cache_list, context_id, batch_size)
+            masked_server_logits = server_logits.masked_fill(~allowed_server_mask, -1e10)
+
             # 第一阶段：服务器选择
-            server_dist = Categorical(logits=server_logits)
+            server_dist = Categorical(logits=masked_server_logits)
             if evaluate:
-                server_action = torch.argmax(server_logits, dim=-1)
+                server_action = torch.argmax(masked_server_logits, dim=-1)
             else:
                 server_action = server_dist.sample()
             

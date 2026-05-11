@@ -78,7 +78,7 @@ class ObsScaling:
 
         # 2. 提取所有设备的动态部分（队列+SNR）
         all_device_dynamic = []
-       
+        
         for device in device_obss: # 遍历每台设备
             for task_item in device:     # 遍历设备下的每个任务
         # 取 task 前面 2 个元素（comp_ql、cgnp_rtos）

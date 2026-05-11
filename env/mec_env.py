@@ -36,12 +36,14 @@ class MECEnv():
     def reset(self):
         edge_obs = self.edge_env.reset()
         
+      
         device_obss = [None for i in range(self.device_num)]
+       
         for i in range(self.device_num):
             device_obss[i] = self.device_envs[i].reset()
-        
+            
         return edge_obs, device_obss
-    
+
     def step(self, acts):
         #node_performance = self.node_manager.get_node_status()
         device_sched_tasks = [None for i in range(self.device_num)]
@@ -51,7 +53,7 @@ class MECEnv():
         
         
         
-        
+       
         self.edge_env.compute(device_sched_tasks)
         
         

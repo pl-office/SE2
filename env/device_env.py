@@ -24,7 +24,9 @@ class Task():
         self.act=[]
         self.offl_node=None
         self.offl_per_node = [] 
-
+        self.task_popularity=None
+        self.content_id=None
+        self.cache_flag=None
     def __str__(self):
         return "data_size: " + str(self.data_size) + \
                "\ncomp_dens: " + str(self.comp_dens) + \
@@ -66,7 +68,9 @@ class DeviceEnv:
         # 状态变量
         self.comp_ql = 0                # 本地计算队列 (Gcycles)
         self.sched_tasks = []           # 当前时隙的任务列表
-
+        self.J=100
+        self.zipf_alpha=0.56
+       
     def reset(self):
         self.comp_ql = 0
         # 初始化每个节点的信道增益
@@ -74,7 +78,14 @@ class DeviceEnv:
             self.channel_gains[j] = self.path_losses[j] * np.random.exponential(1)
 
         self.sched_tasks.clear()
+        content_rho = self.calculate_content_popularity(self.J, self.zipf_alpha)
+        data_size_sum =[]
+        data_task_popularity=[]
         for i in range(self.task_num):
+            
+        
+        # 每个任务 单独计算流行度
+            
             data_size = self.data_size_inl
             data_size = data_size * 1024 * 8 * 1e-6   # KB -> Mb
             comp_dens = np.random.uniform(self.comp_dens_inl[0], self.comp_dens_inl[1])
@@ -84,9 +95,12 @@ class DeviceEnv:
             task.dly_cons = comp / self.std_comp_freq
             task.norm_csum_engy = comp * self.engy_fac
             task.norm_comp_expn = comp * self.service_price
+            task.content_id = np.random.choice(range(100), p=content_rho)
+            task.task_popularity = content_rho[ task.content_id]
+            data_task_popularity.append(task.task_popularity)
             self.sched_tasks.append(task)
         obs = self.get_obs()
-     
+
         
         return obs
 
@@ -96,9 +110,18 @@ class DeviceEnv:
         cgnp_rtos = [self.channel_gains[j] / self.noise_powers[j] for j in range(self.node_num)]
         task_msgs = []
         for task in self.sched_tasks:
-            task_msgs.append([comp_ql]+cgnp_rtos+[task.data_size, task.comp_dens, task.dly_cons])
+            task_msgs.append([comp_ql]+cgnp_rtos+[task.data_size, task.comp_dens, task.dly_cons,task.content_id, task.task_popularity])
         return task_msgs
-
+    
+    def calculate_content_popularity(self,J, alpha):
+        rho = np.zeros(J)
+        # 分母：求和 1/k^alpha，k从1到J
+        denominator = sum(1.0 / (k ** alpha) for k in range(1, J+1))
+        
+        # 计算每个内容 j 的流行度
+        for j in range(1, J+1):
+            rho[j-1] = (1.0 / (j ** alpha)) / denominator
+        return rho
     def compute(self, act):
         """
         act: list of list, shape (task_num, node_num)
@@ -190,6 +213,7 @@ class DeviceEnv:
         # 保存当前任务列表（含传输信息）并生成新任务
         sched_tasks = copy.copy(self.sched_tasks)
         self.sched_tasks.clear()
+        content_rho = self.calculate_content_popularity(self.J, self.zipf_alpha)
         for i in range(self.task_num):
             data_size = self.data_size_inl
             data_size = data_size * 1024 * 8 * 1e-6
@@ -201,5 +225,9 @@ class DeviceEnv:
             task.norm_csum_engy = comp * self.engy_fac
             task.norm_comp_expn = comp * self.service_price
             self.sched_tasks.append(task)
-
+            
+        
+        # 每个任务 单独计算流行度
+            task.content_id = np.random.choice(range(100), p=content_rho)
+            task.task_popularity = content_rho[ task.content_id]
         return sched_tasks

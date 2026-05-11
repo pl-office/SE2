@@ -7,7 +7,7 @@ from env.device_env import DeviceEnv  # 导入设备环境类
 
 from env.mec_env import MECEnv
 from env.edge_env import EdgeEnv
-
+from util.Bost import enhanced_bpso,generate_contents_from_rho
 from agent.device_agent import DeviceAgent
 from util.replay_buffer import ReplayBuffer  # 导入经验回放缓冲区
 from util.utils import ObsScaling, RewardScaling  # 导入观测和奖励归一化工具
@@ -88,7 +88,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
         self.device_csum_engys = None
         self.device_comp_expns = None
         self.device_overtime_nums = None
-        
+        self.task_popularity_sum=[]
     def reset(self):  # 重置统计指标
         self.joint_reward = 0
         self.device_rewards = np.zeros([self.device_num], dtype = np.float32)
@@ -108,30 +108,60 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             self.reward_scaling.reset()
         
         # 为每个边缘和设备环境分别 reset，收集初始观测
-        edge_obs,device_obss = self.mec_env.reset()
+        edge_obs,device_obs= self.mec_env.reset()
        
         edge_comp_ql = edge_obs # 获取第一个 edge 的计算信息
-        device_comp_qls = [device_obss[i][0][0] for i in  range(self.device_num)] # 获取每个 device 的计算信息
+        device_comp_qls = [device_obs[i][0][0] for i in  range(self.device_num)] # 获取每个 device 的计算信息
+        device_obss=[
+                    (item1[:-2], item2[:-2]) 
+                     for item1, item2 in device_obs
+                     ]
+        task_popularity=[item[-1] for sub in device_obs for item in sub]
+        if e_id==1:
+            self.task_popularity_sum=task_popularity
+        
+        #
+        context_id=[[x[-2] for x in group] for group in device_obs]
+        #为每个服务器生成缓存列表
+        cache_list = [None] * self.mec_num
+        EdgeEnv.cache_list = [None] * self.mec_num
+        edge_env = self.mec_env.edge_env
+        # 确保边缘环境上有按节点存储的缓存槽位
+        if not hasattr(edge_env, "cache_id_list"):
+            edge_env.cache_id_list = getattr(edge_env, "cashe_id_list", [None] * self.mec_num)
+        for i in range(self.mec_num):
+            rho, z = generate_contents_from_rho(self.task_popularity_sum)
 
+            # 直接得到：缓存内容编号
+            cached_ids, best_fit = enhanced_bpso(rho, z)
+            cache_list[i] = cached_ids  # 使用增强BPSO算法生成缓存列表
+            # 将第 i 个子列表保存到第 i 个边缘节点“实例”(槽位)
+            edge_env.cache_id_list[i] = cached_ids
+            EdgeEnv.cache_list[i] = cached_ids  # 兼容旧的类属性读取方式
+        
+        
         # obs scaling
         if self.use_obs_scaling:
             self.obs_scaling(edge_obs,device_obss, self.evaluate)  # 对观测进行归一化
 
         # rollout
         time_slots = self.train_time_slots + 1 if not self.evaluate else self.eval_time_slots  # 决定时隙数
+        self.task_popularity_sum.clear()  # 清空任务流行度总和
         for t_id in range(1, time_slots + 1):
-            #print("-------------time slot: " + str(t_id) + "-------------")  # 打印当前时隙
+            print("-------------time slot: " + str(t_id) + "-------------")  # 打印当前时隙
 
             device_acts = [None for i in range(self.device_num)]  # 初始化动作列表
             device_act_logprobs = [None for i in range(self.device_num)]  # 初始化动作对数概率列表
 
+           
+                
             # choose action
             for i in range(self.device_num):
-                act, act_logprob = self.device_agents[i].choose_action(device_obss[i],
+                act, act_logprob = self.device_agents[i].choose_action(device_obss[i],cache_list,context_id[i],
                                                                     evaluate=self.evaluate)  # 选择动作
                 device_acts[i] = act  # 保存动作
                 device_act_logprobs[i] = act_logprob  # 保存动作对数概率
-            
+ 
             #step
             joint_reward, device_rewards, \
             joint_cost, device_costs, \
@@ -172,8 +202,14 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             
             # update obs
             edge_obs = next_edge_obs
-            device_obss = next_device_obss
-            
+            device_obs = next_device_obss
+            device_obss=[
+                    (item1[:-2], item2[:-2]) 
+                     for item1, item2 in device_obs
+                     ]
+        
+            task_popularity=[item[-1] for sub in device_obss for item in sub]
+            self.task_popularity_sum.extend(task_popularity)
         if not self.evaluate:
             self.episodes_since_train += 1
             # train
