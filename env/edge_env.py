@@ -11,8 +11,6 @@ class EdgeEnv:
         self.comp_qls = [0.0] * self.node_num
         self.cashe_capacity = 2
         self.cashe_id_list = [None] * self.node_num  # 每个节点缓存的内容ID列表
-        # 兼容：提供正确拼写的别名，便于外部按“cache”读取/写入
-        self.cache_id_list = self.cashe_id_list
 
     def reset(self):
         self.comp_qls = [0.0] * self.node_num

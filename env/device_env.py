@@ -68,7 +68,7 @@ class DeviceEnv:
         # 状态变量
         self.comp_ql = 0                # 本地计算队列 (Gcycles)
         self.sched_tasks = []           # 当前时隙的任务列表
-        self.J=100
+        self.J=1217
         self.zipf_alpha=0.56
        
     def reset(self):
@@ -79,7 +79,7 @@ class DeviceEnv:
 
         self.sched_tasks.clear()
         content_rho = self.calculate_content_popularity(self.J, self.zipf_alpha)
-        data_size_sum =[]
+       
         data_task_popularity=[]
         for i in range(self.task_num):
             
@@ -95,7 +95,7 @@ class DeviceEnv:
             task.dly_cons = comp / self.std_comp_freq
             task.norm_csum_engy = comp * self.engy_fac
             task.norm_comp_expn = comp * self.service_price
-            task.content_id = np.random.choice(range(100), p=content_rho)
+            task.content_id = 2*(self.env_id-1)+i
             task.task_popularity = content_rho[ task.content_id]
             data_task_popularity.append(task.task_popularity)
             self.sched_tasks.append(task)
@@ -122,7 +122,7 @@ class DeviceEnv:
         for j in range(1, J+1):
             rho[j-1] = (1.0 / (j ** alpha)) / denominator
         return rho
-    def compute(self, act):
+    def compute(self, act,t_id):
         """
         act: list of list, shape (task_num, node_num)
              act[i][j] 表示任务 i 卸载到节点 j 的比例 (0~1)
@@ -228,6 +228,6 @@ class DeviceEnv:
             
         
         # 每个任务 单独计算流行度
-            task.content_id = np.random.choice(range(100), p=content_rho)
+            task.content_id = 6*t_id+2*(self.env_id-1)+i
             task.task_popularity = content_rho[ task.content_id]
         return sched_tasks

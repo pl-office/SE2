@@ -40,15 +40,15 @@ class MECEnv():
         device_obss = [None for i in range(self.device_num)]
        
         for i in range(self.device_num):
-            device_obss[i] = self.device_envs[i].reset()
+            device_obss[i] = self.device_envs[i].reset()  # 重置每个device环境的任务列表
             
         return edge_obs, device_obss
 
-    def step(self, acts):
+    def step(self, acts,t_id):
         #node_performance = self.node_manager.get_node_status()
         device_sched_tasks = [None for i in range(self.device_num)]
         for i in range(self.device_num):
-            sched_tasks = self.device_envs[i].compute(acts[i])
+            sched_tasks = self.device_envs[i].compute(acts[i],t_id)
             device_sched_tasks[i] = sched_tasks
         
         

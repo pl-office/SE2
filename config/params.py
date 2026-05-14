@@ -12,7 +12,7 @@ def get_params():
     """
     parser = argparse.ArgumentParser(description = "algorithm params")  # 创建参数解析器，描述信息
     parser.add_argument("--results_dir", type = str, default =
-                        "结果统计//MEC/4-27/4-main_result",
+                        "结果统计//MEC/5-12/1-main_result",
                         help = "the dir for saving training results")  # 结果保存目录
     parser.add_argument("--mec_num", type = int, default =3,
                         help = "the number of mecs")   # MEC 的数量

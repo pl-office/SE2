@@ -7,7 +7,7 @@ from env.device_env import DeviceEnv  # 导入设备环境类
 
 from env.mec_env import MECEnv
 from env.edge_env import EdgeEnv
-from util.Bost import enhanced_bpso,generate_contents_from_rho
+from util.BPSO import enhanced_bpso,generate_contents_from_rho,print_cache_result
 from agent.device_agent import DeviceAgent
 from util.replay_buffer import ReplayBuffer  # 导入经验回放缓冲区
 from util.utils import ObsScaling, RewardScaling  # 导入观测和奖励归一化工具
@@ -138,7 +138,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             # 将第 i 个子列表保存到第 i 个边缘节点“实例”(槽位)
             edge_env.cache_id_list[i] = cached_ids
             EdgeEnv.cache_list[i] = cached_ids  # 兼容旧的类属性读取方式
-        
+            #print_cache_result(cached_ids, best_fit, 200, 20480)
         
         # obs scaling
         if self.use_obs_scaling:
@@ -148,7 +148,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
         time_slots = self.train_time_slots + 1 if not self.evaluate else self.eval_time_slots  # 决定时隙数
         self.task_popularity_sum.clear()  # 清空任务流行度总和
         for t_id in range(1, time_slots + 1):
-            print("-------------time slot: " + str(t_id) + "-------------")  # 打印当前时隙
+            #print("-------------time slot: " + str(t_id) + "-------------")  # 打印当前时隙
 
             device_acts = [None for i in range(self.device_num)]  # 初始化动作列表
             device_act_logprobs = [None for i in range(self.device_num)]  # 初始化动作对数概率列表
@@ -167,7 +167,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             joint_cost, device_costs, \
             device_comp_dlys, device_csum_engys, \
             device_comp_expns, device_overtime_nums, \
-            next_edge_obs, next_device_obss = self.mec_env.step(device_acts)  # 执行动作，获得环境反馈
+            next_edge_obs, next_device_obss = self.mec_env.step(device_acts,t_id)  # 执行动作，获得环境反馈
 
                 
             self.average(t_id, joint_reward, device_rewards,
@@ -207,7 +207,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
                     (item1[:-2], item2[:-2]) 
                      for item1, item2 in device_obs
                      ]
-        
+            context_id=[[x[-2] for x in group] for group in device_obs]
             task_popularity=[item[-1] for sub in device_obss for item in sub]
             self.task_popularity_sum.extend(task_popularity)
         if not self.evaluate:
