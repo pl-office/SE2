@@ -1,0 +1,86 @@
+Episode: 20
+====================
+Joint Reward (Smoothed):
+-30468.656962
+
+====================
+device Reward (Mean, Smoothed):
+-10156.219092
+
+====================
+device 0 Reward (Smoothed):
+-10186.918994
+
+====================
+device 1 Reward (Smoothed):
+-10106.378955
+
+====================
+device 2 Reward (Smoothed):
+-10175.359473
+
+====================
+device Computing Queue Length (Mean, Smoothed):
+144.214243
+
+====================
+device 0 Computing Queue Length (Smoothed):
+164.114305
+
+====================
+device 1 Computing Queue Length (Smoothed):
+141.186755
+
+====================
+device 2 Computing Queue Length (Smoothed):
+127.341669
+
+====================
+device Computation Delay (Mean, Smoothed, ms):
+53.024043
+
+====================
+device 0 Computation Delay (Smoothed, s):
+68.876374
+
+====================
+device 1 Computation Delay (Smoothed, s):
+49.679135
+
+====================
+device 2 Computation Delay (Smoothed, s):
+40.516620
+
+====================
+device Consumed Energy (Mean, Smoothed, mJ):
+1.336435
+
+====================
+device 0 Consumed Energy (Smoothed, mJ):
+1.342795
+
+====================
+device 1 Consumed Energy (Smoothed, mJ):
+1.329414
+
+====================
+device 2 Consumed Energy (Smoothed, mJ):
+1.337095
+
+====================
+device Overtime Rate (Mean, Smoothed):
+0.219486
+
+====================
+device 0 Overtime Rate (Smoothed):
+0.219963
+
+====================
+device 1 Overtime Rate (Smoothed):
+0.218346
+
+====================
+device 2 Overtime Rate (Smoothed):
+0.220149
+
+====================

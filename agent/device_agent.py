@@ -78,7 +78,7 @@ class DeviceAgent:
         obs_array = np.array(obs)
         return obs_array.shape[0] if obs_array.ndim > 1 else 1
 
-    def choose_action(self, obs, cache_list,context_id, evaluate):
+    def choose_action(self, obs, evaluate):
         batch_size = self._infer_batch_size(obs)
 
         if not evaluate or (evaluate and self.eval_mode == "mappo"):
@@ -86,14 +86,10 @@ class DeviceAgent:
                 p_inputs = GetPolicyInputs(obs).to(self.device)
                 server_logits, ratio_means, ratio_logstds = self.p_net(p_inputs)
 
-            # 基于缓存的服务器可选集合（按任务/批量维度）
-            allowed_server_mask = self._build_allowed_server_mask(cache_list, context_id, batch_size)
-            masked_server_logits = server_logits.masked_fill(~allowed_server_mask, -1e10)
-
             # 第一阶段：服务器选择
-            server_dist = Categorical(logits=masked_server_logits)
+            server_dist = Categorical(logits=server_logits)
             if evaluate:
-                server_action = torch.argmax(masked_server_logits, dim=-1)
+                server_action = torch.argmax(server_logits, dim=-1)
             else:
                 server_action = server_dist.sample()
             

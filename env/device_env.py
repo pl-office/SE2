@@ -1,9 +1,10 @@
 import copy
 import math
 import numpy as np
-
+import bisect
 class Task():
     def __init__(self, data_size, comp_dens):
+        self.task_id = None
         self.data_size = data_size          # Mb
         self.comp_dens = comp_dens          # Gcycles/bit
         self.dly_cons = None                # 全部在标准频率下的延迟（归一化用）
@@ -24,9 +25,7 @@ class Task():
         self.act=[]
         self.offl_node=None
         self.offl_per_node = [] 
-        self.task_popularity=None
-        self.content_id=None
-        self.cache_flag=None
+
     def __str__(self):
         return "data_size: " + str(self.data_size) + \
                "\ncomp_dens: " + str(self.comp_dens) + \
@@ -68,24 +67,15 @@ class DeviceEnv:
         # 状态变量
         self.comp_ql = 0                # 本地计算队列 (Gcycles)
         self.sched_tasks = []           # 当前时隙的任务列表
-        self.J=1217
-        self.zipf_alpha=0.56
-       
-    def reset(self):
+
+    def reset(self,task_popularity):
         self.comp_ql = 0
         # 初始化每个节点的信道增益
         for j in range(self.node_num):
             self.channel_gains[j] = self.path_losses[j] * np.random.exponential(1)
 
         self.sched_tasks.clear()
-        content_rho = self.calculate_content_popularity(self.J, self.zipf_alpha)
-       
-        data_task_popularity=[]
         for i in range(self.task_num):
-            
-        
-        # 每个任务 单独计算流行度
-            
             data_size = self.data_size_inl
             data_size = data_size * 1024 * 8 * 1e-6   # KB -> Mb
             comp_dens = np.random.uniform(self.comp_dens_inl[0], self.comp_dens_inl[1])
@@ -95,9 +85,8 @@ class DeviceEnv:
             task.dly_cons = comp / self.std_comp_freq
             task.norm_csum_engy = comp * self.engy_fac
             task.norm_comp_expn = comp * self.service_price
-            task.content_id = 2*(self.env_id-1)+i
-            task.task_popularity = content_rho[ task.content_id]
-            data_task_popularity.append(task.task_popularity)
+            task.task_id = 2*(self.env_id-1)+i#任务编号
+            task.content_id = self.get_content_id_manual(task_popularity)
             self.sched_tasks.append(task)
         obs = self.get_obs()
 
@@ -110,19 +99,11 @@ class DeviceEnv:
         cgnp_rtos = [self.channel_gains[j] / self.noise_powers[j] for j in range(self.node_num)]
         task_msgs = []
         for task in self.sched_tasks:
-            task_msgs.append([comp_ql]+cgnp_rtos+[task.data_size, task.comp_dens, task.dly_cons,task.content_id, task.task_popularity])
+            task_msgs.append([comp_ql]+cgnp_rtos+[task.data_size, task.comp_dens, task.dly_cons])
         return task_msgs
     
-    def calculate_content_popularity(self,J, alpha):
-        rho = np.zeros(J)
-        # 分母：求和 1/k^alpha，k从1到J
-        denominator = sum(1.0 / (k ** alpha) for k in range(1, J+1))
-        
-        # 计算每个内容 j 的流行度
-        for j in range(1, J+1):
-            rho[j-1] = (1.0 / (j ** alpha)) / denominator
-        return rho
-    def compute(self, act,t_id):
+    
+    def compute(self,act,task_popularity):
         """
         act: list of list, shape (task_num, node_num)
              act[i][j] 表示任务 i 卸载到节点 j 的比例 (0~1)
@@ -213,7 +194,7 @@ class DeviceEnv:
         # 保存当前任务列表（含传输信息）并生成新任务
         sched_tasks = copy.copy(self.sched_tasks)
         self.sched_tasks.clear()
-        content_rho = self.calculate_content_popularity(self.J, self.zipf_alpha)
+       
         for i in range(self.task_num):
             data_size = self.data_size_inl
             data_size = data_size * 1024 * 8 * 1e-6
@@ -224,10 +205,33 @@ class DeviceEnv:
             task.dly_cons = comp / self.std_comp_freq
             task.norm_csum_engy = comp * self.engy_fac
             task.norm_comp_expn = comp * self.service_price
+            task.task_id = 2*(self.env_id-1)+i#任务编号
+            task.content_id = self.get_content_id_manual(task_popularity)
             self.sched_tasks.append(task)
             
         
         # 每个任务 单独计算流行度
-            task.content_id = 6*t_id+2*(self.env_id-1)+i
-            task.task_popularity = content_rho[ task.content_id]
+           
         return sched_tasks
+    
+    def get_content_id_manual(self,rho, random_u=None):
+        """
+        严格按照论文步骤：预先算CDF -> 生成u -> 二分查找匹配区间
+        返回：内容编号 j (1 ~ 100)
+        """
+        # 步骤1：预先算出累积概率 CDF (长度为100)
+        cdf = np.cumsum(rho)  # 最后一项一定是 1.0
+        
+        # 步骤2：生成该任务的 0~1 均匀随机数
+        if random_u is None:
+            u = np.random.uniform(0, 1)
+        else:
+            u = random_u
+        
+        # 步骤3：匹配区间，找到满足 F(j-1) < u <= F(j) 的编号 j
+        # bisect_left 返回第一个使得 cdf[index] >= u 的索引（0-based）
+        idx = bisect.bisect_left(cdf, u)  # idx 范围 0 ~ 99
+        
+        # 步骤4：索引转内容编号（因为论文中 j 从1开始）
+        content_id = idx + 1  
+        return content_id

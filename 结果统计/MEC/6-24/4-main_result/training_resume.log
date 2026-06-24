@@ -1,0 +1,27 @@
+[2026-06-24 20:09:01] train start: total_episodes=4000, checkpoint_freq=50
+[2026-06-24 20:09:01] checkpoint loaded: last_episode=109, resume_from=110
+[2026-06-24 20:09:06] checkpoint saved: episode=114, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:09:06] train end: last_episode=114, elapsed=0:00:05.292287
+[2026-06-24 20:09:21] train start: total_episodes=4000, checkpoint_freq=50
+[2026-06-24 20:09:21] checkpoint not found, start from scratch: g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:10:08] checkpoint saved: episode=50, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:10:55] checkpoint saved: episode=100, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:11:42] checkpoint saved: episode=150, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:12:31] checkpoint saved: episode=200, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:13:18] checkpoint saved: episode=250, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:14:06] checkpoint saved: episode=300, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:14:51] checkpoint saved: episode=350, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:15:39] checkpoint saved: episode=400, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:16:27] checkpoint saved: episode=450, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:17:15] checkpoint saved: episode=500, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:18:02] checkpoint saved: episode=550, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:18:51] checkpoint saved: episode=600, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:19:38] checkpoint saved: episode=650, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:20:26] checkpoint saved: episode=700, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:21:15] checkpoint saved: episode=750, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:22:04] checkpoint saved: episode=800, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:22:52] checkpoint saved: episode=850, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:23:42] checkpoint saved: episode=900, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:24:34] checkpoint saved: episode=950, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:25:33] checkpoint saved: episode=1000, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl
+[2026-06-24 20:26:36] checkpoint saved: episode=1050, path=g:\我的云端硬盘\第二篇代码\main\weight\training_checkpoint.pkl

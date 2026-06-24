@@ -33,22 +33,22 @@ class MECEnv():
         self.expense_weights = params.expense_weights
         self.energy_weights = params.energy_weights
 
-    def reset(self):
+    def reset(self,task_popularity):
         edge_obs = self.edge_env.reset()
         
       
         device_obss = [None for i in range(self.device_num)]
        
         for i in range(self.device_num):
-            device_obss[i] = self.device_envs[i].reset()  # 重置每个device环境的任务列表
+            device_obss[i] = self.device_envs[i].reset(task_popularity)  # 重置每个device环境的任务列表
             
         return edge_obs, device_obss
 
-    def step(self, acts,t_id):
+    def step(self, acts,task_popularity):
         #node_performance = self.node_manager.get_node_status()
         device_sched_tasks = [None for i in range(self.device_num)]
         for i in range(self.device_num):
-            sched_tasks = self.device_envs[i].compute(acts[i],t_id)
+            sched_tasks = self.device_envs[i].compute(acts[i],task_popularity)
             device_sched_tasks[i] = sched_tasks
         
         

@@ -12,7 +12,7 @@ def get_params():
     """
     parser = argparse.ArgumentParser(description = "algorithm params")  # 创建参数解析器，描述信息
     parser.add_argument("--results_dir", type = str, default =
-                        "结果统计//MEC/5-12/1-main_result",
+                        "结果统计//MEC/6-24/4-main_result",
                         help = "the dir for saving training results")  # 结果保存目录
     parser.add_argument("--mec_num", type = int, default =3,
                         help = "the number of mecs")   # MEC 的数量
@@ -24,7 +24,7 @@ def get_params():
                         help = "the dimension of agents' actions")  # action 空间维度
     parser.add_argument("--device_num", type = int, default = 3,
                         help = "the number of devices")  # 设备数量（默认 3）   
-    parser.add_argument("--obs_dim", type = int, default = 7,#12个节点状态，5个网络状态，3个任务状态
+    parser.add_argument("--obs_dim", type = int, default = 10,#12个节点状态，5个网络状态，3个任务状态
                         help = "the dimension of agents' observations")  # 单个 agent 的观测维度
     #每个智能体的任务量
     parser.add_argument("--state_dim", type = int, default = 45,#任务数*智能体数*设备数量*14
@@ -164,7 +164,31 @@ def get_params():
     parser.add_argument("--p_hid_dims", type = list, default = [400, 400],
                         help = "the dimension of policy network's hidden layers")  # policy 网络隐藏层维度列表
 
+    # 注意力联合价值估计相关参数
+    parser.add_argument("--use_attention_value", type = bool, default = True,
+                        help = "whether to use attention-based joint value estimation")
+    parser.add_argument("--use_credit_assignment", type = bool, default = True,
+                        help = "whether to enhance credit assignment via attention weights")
+    parser.add_argument("--credit_coef", type = float, default = 0.1,
+                        help = "the coefficient of auxiliary credit assignment loss")
+    parser.add_argument("--credit_target", type = str, default = "v_joint",
+                        help = "aux credit loss target: 'v_joint' (distill, stable) or 'v_tag' (TD target)")
+    parser.add_argument("--credit_detach_attn", type = bool, default = True,
+                        help = "whether to detach attention weights in credit branch to avoid interfering with attention")
+    parser.add_argument("--credit_detach_embed", type = bool, default = True,
+                        help = "whether to detach shared embeddings in credit branch to avoid interfering with joint value")
+    parser.add_argument("--v_attn_embed_dim", type = int, default = 128,
+                        help = "the embedding dimension used in attention-based value network")
+    parser.add_argument("--v_attn_heads", type = int, default = 4,
+                        help = "the number of attention heads in value network")
 
+    # 门控注意力融合模块（用于鲁棒联合价值估计）
+    parser.add_argument("--use_gated_attn_fusion", type = bool, default = True,
+                        help = "whether to use gated attention fusion in joint value attention")
+    parser.add_argument("--gate_hidden_dim", type = int, default = 64,
+                        help = "hidden dimension of the gating MLP")
+    parser.add_argument("--gate_init_bias", type = float, default = -2.0,
+                        help = "initial bias of gate logit; negative means relying more on residual at start")
     
     parser.add_argument("--use_orthogonal", type = bool, default = True, 
                         help = "whether to use orthogonal-initialization")  # 是否使用正交初始化

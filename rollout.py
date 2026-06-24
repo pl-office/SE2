@@ -38,7 +38,7 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
         self.weights_dir = params.weights_dir  # 权重保存目录
         self.checkpoint_name = params.checkpoint_name
         self.mec_num = params.mec_num
-
+        self.task_popularity = None
         # obs scaling
         self.use_obs_scaling = params.use_obs_scaling  # 是否使用观测归一化
         if self.use_obs_scaling:
@@ -89,6 +89,8 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
         self.device_comp_expns = None
         self.device_overtime_nums = None
         self.task_popularity_sum=[]
+        self.J=100#内容数量
+        self.zipf_alpha=0.56
     def reset(self):  # 重置统计指标
         self.joint_reward = 0
         self.device_rewards = np.zeros([self.device_num], dtype = np.float32)
@@ -108,66 +110,41 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             self.reward_scaling.reset()
         
         # 为每个边缘和设备环境分别 reset，收集初始观测
-        edge_obs,device_obs= self.mec_env.reset()
+        self.task_popularity =self.calculate_content_popularity(self.J, self.zipf_alpha)#计算内容流行度
+        edge_obs,device_obs= self.mec_env.reset(self.task_popularity)  # 重置环境，获取初始观测
        
         edge_comp_ql = edge_obs # 获取第一个 edge 的计算信息
         device_comp_qls = [device_obs[i][0][0] for i in  range(self.device_num)] # 获取每个 device 的计算信息
-        device_obss=[
-                    (item1[:-2], item2[:-2]) 
-                     for item1, item2 in device_obs
-                     ]
-        task_popularity=[item[-1] for sub in device_obs for item in sub]
-        if e_id==1:
-            self.task_popularity_sum=task_popularity
-        
-        #
-        context_id=[[x[-2] for x in group] for group in device_obs]
-        #为每个服务器生成缓存列表
-        cache_list = [None] * self.mec_num
-        EdgeEnv.cache_list = [None] * self.mec_num
-        edge_env = self.mec_env.edge_env
-        # 确保边缘环境上有按节点存储的缓存槽位
-        if not hasattr(edge_env, "cache_id_list"):
-            edge_env.cache_id_list = getattr(edge_env, "cashe_id_list", [None] * self.mec_num)
-        for i in range(self.mec_num):
-            rho, z = generate_contents_from_rho(self.task_popularity_sum)
 
-            # 直接得到：缓存内容编号
-            cached_ids, best_fit = enhanced_bpso(rho, z)
-            cache_list[i] = cached_ids  # 使用增强BPSO算法生成缓存列表
-            # 将第 i 个子列表保存到第 i 个边缘节点“实例”(槽位)
-            edge_env.cache_id_list[i] = cached_ids
-            EdgeEnv.cache_list[i] = cached_ids  # 兼容旧的类属性读取方式
-            #print_cache_result(cached_ids, best_fit, 200, 20480)
-        
         # obs scaling
         if self.use_obs_scaling:
-            self.obs_scaling(edge_obs,device_obss, self.evaluate)  # 对观测进行归一化
-
+            self.obs_scaling(edge_obs,device_obs, self.evaluate)  # 对观测进行归一化
+        device_obss = [
+            [edge_obs + inner for inner in mid]
+            for mid in device_obs
+        ]
         # rollout
         time_slots = self.train_time_slots + 1 if not self.evaluate else self.eval_time_slots  # 决定时隙数
-        self.task_popularity_sum.clear()  # 清空任务流行度总和
+        
         for t_id in range(1, time_slots + 1):
             #print("-------------time slot: " + str(t_id) + "-------------")  # 打印当前时隙
 
             device_acts = [None for i in range(self.device_num)]  # 初始化动作列表
             device_act_logprobs = [None for i in range(self.device_num)]  # 初始化动作对数概率列表
 
-           
-                
             # choose action
             for i in range(self.device_num):
-                act, act_logprob = self.device_agents[i].choose_action(device_obss[i],cache_list,context_id[i],
+                act, act_logprob = self.device_agents[i].choose_action(device_obss[i],
                                                                     evaluate=self.evaluate)  # 选择动作
                 device_acts[i] = act  # 保存动作
                 device_act_logprobs[i] = act_logprob  # 保存动作对数概率
- 
+            
             #step
             joint_reward, device_rewards, \
             joint_cost, device_costs, \
             device_comp_dlys, device_csum_engys, \
             device_comp_expns, device_overtime_nums, \
-            next_edge_obs, next_device_obss = self.mec_env.step(device_acts,t_id)  # 执行动作，获得环境反馈
+            next_edge_obs, next_device_obss = self.mec_env.step(device_acts,self.task_popularity)  # 执行动作，获得环境反馈
 
                 
             self.average(t_id, joint_reward, device_rewards,
@@ -203,13 +180,11 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             # update obs
             edge_obs = next_edge_obs
             device_obs = next_device_obss
-            device_obss=[
-                    (item1[:-2], item2[:-2]) 
-                     for item1, item2 in device_obs
-                     ]
-            context_id=[[x[-2] for x in group] for group in device_obs]
-            task_popularity=[item[-1] for sub in device_obss for item in sub]
-            self.task_popularity_sum.extend(task_popularity)
+            device_obss = [
+            [edge_obs + inner for inner in mid]
+            for mid in device_obs
+        ]
+           
         if not self.evaluate:
             self.episodes_since_train += 1
             # train
@@ -341,3 +316,13 @@ class Rollout:  # 定义 Rollout 类，负责训练和评估流程
             self.reward_scaling.r_running_ms.mean = reward_state.get("mean", self.reward_scaling.r_running_ms.mean)
             self.reward_scaling.r_running_ms.S = reward_state.get("S", self.reward_scaling.r_running_ms.S)
             self.reward_scaling.r_running_ms.std = reward_state.get("std", self.reward_scaling.r_running_ms.std)
+            
+    def calculate_content_popularity(self,J, alpha):#内容流行度
+        rho = np.zeros(J)
+        # 分母：求和 1/k^alpha，k从1到J
+        denominator = sum(1.0 / (k ** alpha) for k in range(1, J+1))
+        
+        # 计算每个内容 j 的流行度
+        for j in range(1, J+1):
+            rho[j-1] = (1.0 / (j ** alpha)) / denominator
+        return rho

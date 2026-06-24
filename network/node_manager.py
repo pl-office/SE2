@@ -23,25 +23,25 @@ class NodeStatusMonitor:
         node_status = {}
         for node in self.edge_nodes:
             # 重置信道增益（保持原逻辑）
-            node.channel_gain = [pl * np.random.exponential(1) for pl in node.mec_path_loss]
-            cgnp_rto = [cg / node.mec_noise_power for cg in node.channel_gain]
+            #node.channel_gain = [pl * np.random.exponential(1) for pl in node.mec_path_loss]
+            #cgnp_rto = [cg / node.mec_noise_power for cg in node.channel_gain]
             # 将cgnp_rto与distance_list的值一一对应相乘（假设顺序一致）
            
             #计算距离
-            distance_list=self.calculate_distance(node)
+            # distance_list=self.calculate_distance(node)
             # 将距离的-2次方用于衰减（对列表进行逐元素运算）
             # distance_list 是一个字典
-            cgnp_rto1 = {k: cgnp_rto[i]   for i, (k, v) in enumerate(distance_list.items())}#1.76
+            #cgnp_rto1 = {k: cgnp_rto[i]   for i, (k, v) in enumerate(distance_list.items())}#1.76
             #cgnp_rto1 = {k: cgnp_rto[i] * v ** -2 for i, (k, v) in enumerate(distance_list.items())}#1.76
 
-            trans_rate = {
-                k: node.bandwidth * math.log(1 + node.mec_trans_powers * v, 2) * 1e-6
-                for k, v in cgnp_rto1.items()
-            }
+            # trans_rate = {
+            #     k: node.bandwidth * math.log(1 + node.mec_trans_powers * v, 2) * 1e-6
+            #     for k, v in cgnp_rto1.items()
+            # }
             # 将字典最后一个键的值赋值为40
            
-            last_key = list(trans_rate.keys())[-1]
-            trans_rate[last_key] = 40
+            # last_key = list(trans_rate.keys())[-1]
+            # trans_rate[last_key] = 40
             # 创建当前节点的状态详情
             node_detail = {
                 #边缘服务器状态
@@ -49,9 +49,9 @@ class NodeStatusMonitor:
                 "task_queue_len": node.comp_ql,
                 #网络状态
                 #"bandwidth": node.bandwidth,
-                "trans_rate":trans_rate,
-                "cgnp_rto_mm":  cgnp_rto1,#当前节点的信道增益和信道增益/噪声功率
-                "node_status": node.node_status,
+                # "trans_rate":trans_rate,
+                # "cgnp_rto_mm":  cgnp_rto1,#当前节点的信道增益和信道增益/噪声功率
+                #"node_status": node.node_status,
                 
             }
             

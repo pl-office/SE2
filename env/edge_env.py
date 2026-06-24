@@ -11,6 +11,24 @@ class EdgeEnv:
         self.comp_qls = [0.0] * self.node_num
         self.cashe_capacity = 2
         self.cashe_id_list = [None] * self.node_num  # 每个节点缓存的内容ID列表
+        self.cache_id_list = self.cashe_id_list      # 兼容旧命名
+
+    def _is_cached(self, node_id, content_id):
+        cache_lists = getattr(self, "cache_id_list", None)
+        if cache_lists is None:
+            cache_lists = getattr(self, "cashe_id_list", None)
+
+        if cache_lists is None or node_id >= len(cache_lists):
+            return False
+
+        cached_ids = cache_lists[node_id]
+        if cached_ids is None:
+            return False
+
+        try:
+            return content_id in cached_ids
+        except TypeError:
+            return False
 
     def reset(self):
         self.comp_qls = [0.0] * self.node_num
@@ -53,15 +71,20 @@ class EdgeEnv:
 
             for (task, comp_gcycles, finish_time) in tasks:
                 # 任务到达边缘节点的时刻 = 传输完成时刻
+                
                 arrival = finish_time
                 # 计算队列开始处理该任务的时间 = max(当前队列可用时间, 到达时间)
                 start_time = max(curr_ql / self.mec_comp_freqs[node_id], arrival)
                 # 边缘计算完成时间
                 finish = start_time + comp_gcycles / self.mec_comp_freqs[node_id]
-                if task.trans_time ==0:
-                    task.e_comp_dly =0
+                cached_hit = self._is_cached(node_id, task.content_id)
+                if task.trans_time == 0 or cached_hit:
+                    # 本地执行或命中缓存时，直接视为边缘侧完成，不再额外累积边缘计算时延
+                    task.e_comp_dly = 0
+                    task.cache_flag = 1
                 else:
                     task.e_comp_dly = finish   # 记录边缘计算延迟（相对于时隙开始的时间）
+                    task.cache_flag = 0
                 # 更新队列：新队列长度 = 原队列长度 + 本任务计算量 - 本时隙已处理量（简化处理）
                 # 更精确：队列长度 = 累积未处理计算量
                 # 这里简单累加，最后再减去本时隙可处理量

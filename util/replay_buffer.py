@@ -54,7 +54,7 @@ class ReplayBuffer():
                 if edge_obs == None:
                    print(i, j)
                 device_obs = copy.copy(self.device_obss[i][j])#15个任务
-                inputs = GetValueInputs(edge_obs,device_obs)
+                inputs = GetValueInputs(device_obs)
                 v_inputs[i,j] = inputs
                
        

@@ -142,8 +142,10 @@ class RewardScaling():
     def reset(self):  
         self.R = 0
         
-def GetValueInputs(edge_obss,device_obss):
+def GetValueInputs(device_obss):
     inputs = []
+    edge_obss=device_obss[0][0][:3]
+    device_obss = [[lst[3:] for lst in block] for block in device_obss]
     inputs += edge_obss
     for i in range(len(device_obss)):
         for j in range(len(device_obss[i])):
